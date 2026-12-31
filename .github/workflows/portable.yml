@@ -33,3 +33,7 @@ jobs:
       - run: python -B scripts/portable_test.py --smoke
       - run: python -m pip install -r requirements.txt
       - run: python -B -c "import sys,tempfile,os;sys.path.insert(0,os.path.abspath('scripts'));import native;os.chdir(tempfile.mkdtemp());native.gateway_install()"
+      - if: always() && runner.os == 'Linux'
+        run: |
+          sudo chown "$USER" /dev/kvm
+          python -B -c "import sys,tempfile,os,argparse;sys.path.insert(0,os.path.abspath('scripts'));import native;os.chdir(tempfile.mkdtemp());native.desktop_install(argparse.Namespace(locale='zh_CN.UTF-8',app='browser',timezone='UTC',mirror='debian'))"

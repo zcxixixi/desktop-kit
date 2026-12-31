@@ -198,3 +198,126 @@ def gateway_install():
         if child.proc.poll() is None:
             child.proc.kill()
             child.proc.wait()
+
+
+def iso(path, files):
+    import io
+    import pycdlib
+
+    image = pycdlib.PyCdlib()
+    image.new(vol_ident="CIDATA", rock_ridge="1.09", joliet=3)
+    for i, (name, content) in enumerate(files.items()):
+        image.add_fp(
+            io.BytesIO(content),
+            len(content),
+            iso_path=f"/FILE{i}.DAT;1",
+            rr_name=name,
+            joliet_path="/" + name,
+        )
+    image.write(path)
+    image.close()
+
+
+def desktop_install(args):
+    import uuid, json, base64
+    from passlib.hash import sha512_crypt
+    from cloud import RES, config
+
+    fetch("debian.qcow2")
+    subprocess.run(["qemu-img", "resize", "debian.qcow2", "20G"], check=True)
+    password = secrets.token_hex(12)
+    Path("desktop.pass").write_text(password + "\n")
+    ident = str(uuid.uuid4())
+    cfg = config(args, ident, sha512_crypt.using(rounds=100000).hash(password))
+    serial = "ttyAMA0" if ARM else "ttyS0"
+
+    def add(path, content, mode="0700"):
+        cfg["write_files"].append(
+            dict(
+                path=path,
+                permissions=mode,
+                encoding="b64",
+                content=base64.b64encode(content.encode()).decode(),
+            )
+        )
+
+    for src, dest in [
+        ("seal.sh", "/usr/local/sbin/seal-desktop"),
+        ("locked.nft", "/etc/isolated-desktop/locked.nft"),
+        ("finish.sh", "/usr/local/sbin/finish-desktop"),
+    ]:
+        add(dest, (RES / src).read_text(encoding="utf-8").replace("ttyS0", serial))
+    add(
+        "/etc/systemd/system/kit-finish.service",
+        """[Unit]
+After=cloud-final.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/finish-desktop
+TimeoutStartSec=300
+[Install]
+WantedBy=multi-user.target
+""",
+        "0644",
+    )
+    cfg["runcmd"] = [
+        ["systemctl", "daemon-reload"],
+        ["systemctl", "start", "--no-block", "kit-finish.service"],
+        ["/usr/local/sbin/prepare-desktop"],
+    ]
+    iso(
+        "seed.iso",
+        {
+            "user-data": ("#cloud-config\n" + json.dumps(cfg)).encode(),
+            "meta-data": ("instance-id: " + ident + "\n").encode(),
+        },
+    )
+    cmd = (
+        machine()
+        + disk("debian.qcow2")
+        + disk("seed.iso", "raw")
+        + [
+            "-display",
+            "none",
+            "-device",
+            "virtio-gpu-pci",
+            "-serial",
+            "stdio",
+            "-monitor",
+            "none",
+            "-nic",
+            "user,model=virtio-net-pci,ipv6=off",
+            "-device",
+            "virtio-serial-pci",
+            "-chardev",
+            "null,id=agent",
+            "-device",
+            "virtserialport,chardev=agent,name=org.qemu.guest_agent.0",
+        ]
+    )
+    print("Installing Debian desktop", flush=True)
+    try:
+        result = subprocess.run(cmd, capture_output=True, timeout=5400)
+        if result.returncode or b"KIT_SEALED" not in result.stdout:
+            for line in result.stdout.decode(errors="replace").splitlines():
+                if any(
+                    w in line
+                    for w in (
+                        "E: ",
+                        "Err:",
+                        "Failed to",
+                        "KIT_FAILED",
+                        "No space left",
+                        "not found",
+                        "Could not",
+                        "Traceback",
+                        "Invalid",
+                        "failed to",
+                        "is not available",
+                    )
+                ):
+                    print(line[-180:])
+            raise SystemExit("Desktop provisioning failed")
+    finally:
+        Path("seed.iso").unlink(missing_ok=True)
+    print("Debian sealed", flush=True)

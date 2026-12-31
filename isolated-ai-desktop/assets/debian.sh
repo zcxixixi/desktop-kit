@@ -4,8 +4,9 @@ set -eu
 export DEBIAN_FRONTEND=noninteractive
 [ -s /etc/isolated-desktop/instance ] && [ ! -e /etc/isolated-desktop/sealed ]
 . /etc/os-release
-[ "$ID" = debian ] && [ "$VERSION_ID" = 13 ] && [ "$(dpkg --print-architecture)" = arm64 ]
-progress() { printf '%s\n' "$1" | tee /run/desktop-install-step; }
+[ "$ID" = debian ] && [ "$VERSION_ID" = 13 ]
+case "$(dpkg --print-architecture)" in arm64|amd64) true ;; *) exit 1 ;; esac
+progress() { printf "%s\n" "$1" | tee /run/desktop-install-step; }
 progress repositories
 systemctl mask --now ssh.socket ssh.service
 if [ -e /etc/apt/sources.list.d/debian.sources ]; then mv /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list.d/debian.sources.orig; fi
