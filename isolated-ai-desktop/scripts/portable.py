@@ -193,6 +193,10 @@ def network(d, g, port):
         )
         macs.append(mac)
 
+    return adapters(macs, port)
+
+
+def adapters(macs, port):
     def nic(label, mac, backend):
         return [
             "-netdev",
@@ -210,17 +214,24 @@ def network(d, g, port):
 
 
 def run_pair(desktop, gateway):
+    def nets(port):
+        return network(desktop[0], gateway[0], port)
+
+    return launch_pair(desktop[1], gateway[1], nets)
+
+
+def launch_pair(desktop_cmd, gateway_cmd, nets):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    dnet, gnet = network(desktop[0], gateway[0], port)
+    dnet, gnet = nets(port)
     with subprocess.Popen(
-        gateway[1] + gnet, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL
+        gateway_cmd + gnet, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL
     ) as gw:
         try:
             time.sleep(2)
             check(gw.poll() is None, "Gateway failed. Desktop remains offline.")
-            result = subprocess.run(desktop[1] + dnet)
+            result = subprocess.run(desktop_cmd + dnet)
             check(gw.poll() is None, "Gateway exited; verify before reconnecting")
             return result.returncode
         finally:

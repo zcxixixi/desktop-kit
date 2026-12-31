@@ -8,9 +8,19 @@ def probe():
     key = platform.system()
     chip = platform.machine()
     if key in ("Linux", "Windows"):
-        import portable
+        import native
 
-        return portable.probe()
+        missing = [x for x in (native.EXE, "qemu-img") if not shutil.which(x)]
+        if native.ARM and not native.firmware(shutil.which(native.EXE)):
+            missing.append("ARM64 UEFI")
+        return dict(
+            platform=key,
+            arch=chip,
+            adapter="QEMU",
+            missing=missing,
+            result="NEEDS_REVIEW" if missing or not native.ARCH else "READY_FOR_PLAN",
+            changed=False,
+        )
     if key != "Darwin" or chip != "arm64":
         return {"platform": key, "arch": chip, "result": "NO_ADAPTER", "changed": False}
     from create import call, CTL, STORE

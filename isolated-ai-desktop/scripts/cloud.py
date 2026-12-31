@@ -1,9 +1,10 @@
 """Shared Debian cloud-init definition for all supported hosts."""
 
 import base64
+import sys
 from pathlib import Path
 
-RES = Path(__file__).resolve().parent.parent / "assets"
+RES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "assets"
 
 
 def config(args, instance, hashed):

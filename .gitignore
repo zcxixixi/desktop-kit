@@ -49,3 +49,7 @@
 !/isolated-ai-desktop/scripts/cloud.py
 !/isolated-ai-desktop/assets/finish.sh
 !/isolated-ai-desktop/references/install.md
+!/isolated-ai-desktop/scripts/guest.py
+!/isolated-ai-desktop/scripts/network.py
+!/isolated-ai-desktop/scripts/kit.py
+!/.gitattributes

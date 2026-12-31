@@ -122,17 +122,21 @@ def disk(name, fmt="qcow2", snapshot=False):
 
 
 def gateway_install():
-    from pexpect.popen_spawn import PopenSpawn
-
     fetch("gateway.gz")
     if ARM:
         fetch("kernel.bin")
     with gzip.open("gateway.gz", "rb") as src, open("gateway.img", "xb") as dst:
         shutil.copyfileobj(src, dst)
     Path("gateway.gz").unlink()
+    configure_gateway("gateway.img")
+
+
+def configure_gateway(image, peer=None):
+    from pexpect.popen_spawn import PopenSpawn
+
     args = (
         machine(True)
-        + disk("gateway.img", "raw")
+        + disk(image, "raw")
         + ["-display", "none", "-serial", "stdio", "-monitor", "none"]
     )
     for i in range(2):
@@ -148,14 +152,40 @@ def gateway_install():
         child.send("(" + cmd + ") && echo OK$((40+2)) || echo ERR$((40+2))\r")
         check(child.expect(["OK42", "ERR42"]) == 0, "Gateway configuration failed")
 
+    phase = "boot"
     try:
+        if peer:
+            child.expect("OpenWrt login:")
+            child.send("root\r")
+            child.expect("Password:")
+            child.send(Path("gateway.pass").read_text().strip() + "\r")
+            child.expect("root@OpenWrt:.*#")
+            host, port = peer
+            for opt in [
+                "vpn_peer=rule",
+                "vpn_peer.name=VPNPeer",
+                "vpn_peer.src=lan",
+                "vpn_peer.dest=wan",
+                "vpn_peer.family=ipv4",
+                "vpn_peer.proto=udp",
+                "vpn_peer.dest_ip=" + host,
+                "vpn_peer.dest_port=" + str(port),
+                "vpn_peer.target=ACCEPT",
+            ]:
+                step("uci set firewall." + opt)
+            step("fw4 check && uci set network.wan.auto=1 && uci commit && sync")
+            child.send("poweroff\r")
+            check(child.proc.wait(timeout=60) == 0, "Gateway did not power off")
+            return
         child.expect("Please press Enter to activate this console")
+        phase = "console"
         time.sleep(6)
         child.send("\r")
         child.expect("root@OpenWrt:.*#")
         step(
             "grep -q 25.12.7 /etc/openwrt_release && test $(uci get network.wan.device) = eth1 && test $(uci get network.lan.device) = br-lan"
         )
+        phase = "credential setup"
         password = secrets.token_hex(18)
         child.send("passwd root\r")
         for prompt in ["New password:", "Retype .*password:"]:
@@ -165,6 +195,7 @@ def gateway_install():
             "password for root changed|password changed|password updated successfully"
         )
         Path("gateway.pass").write_text(password + "\n")
+        phase = "firewall"
         for opt in [
             "system.@system[0].ttylogin=1",
             "network.lan.ipaddr=192.168.99.1/24",
@@ -190,9 +221,11 @@ def gateway_install():
         child.send("poweroff\r")
         check(child.proc.wait(timeout=60) == 0, "Gateway shutdown failed")
         print("OpenWrt configured", flush=True)
-    except Exception:
+    except Exception as err:
+        if phase == "boot" and not peer:
+            print(child.before[-450:])
         raise SystemExit(
-            "OpenWrt serial provisioning failed; no network enabled"
+            f"OpenWrt provisioning failed during {phase}: {type(err).__name__}"
         ) from None
     finally:
         if child.proc.poll() is None:
@@ -219,8 +252,10 @@ def iso(path, files):
 
 
 def desktop_install(args):
-    import uuid, json, base64
-    from passlib.hash import sha512_crypt
+    import uuid
+    import json
+    import base64
+    from passlib.handlers.sha2_crypt import sha512_crypt
     from cloud import RES, config
 
     fetch("debian.qcow2")
