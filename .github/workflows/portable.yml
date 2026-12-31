@@ -22,7 +22,12 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y qemu-system-arm qemu-utils qemu-efi-aarch64 qemu-system-gui
       - if: runner.os == 'Windows'
+        id: msys
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-qemu
+      - if: runner.os == 'Windows'
         run: |
-          choco install qemu -y --no-progress
-          "C:\Program Files\qemu" >> $env:GITHUB_PATH
+          "${{ steps.msys.outputs.msys2-location }}\ucrt64\bin" >> $env:GITHUB_PATH
       - run: python -B scripts/portable_test.py --smoke
