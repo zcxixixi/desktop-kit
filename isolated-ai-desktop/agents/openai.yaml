@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI 隔离桌面"
+  short_description: "在 Apple 芯片 Mac 上部署独立桌面与离线网关，检查隔离并保留恢复点"
+  default_prompt: "用 $isolated-ai-desktop 做只读预检，给出本机部署计划和需要确认的操作。"

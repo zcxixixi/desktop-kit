@@ -1,0 +1,20 @@
+#!/usr/sbin/nft -f
+# Dedicated guest only. The installer has finished by the time this is enabled.
+flush ruleset
+table inet desktop {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    iifname "lo" accept
+    ct state established,related accept
+  }
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+  }
+  chain output {
+    type filter hook output priority filter; policy drop;
+    oifname "lo" accept
+    oifname "wg0" ip daddr 0.0.0.0/0 accept
+    # WIREGUARD_PEER
+    counter reject
+  }
+}

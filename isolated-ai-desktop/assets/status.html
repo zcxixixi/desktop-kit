@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>隔离桌面 · 网络检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#162941;font:15px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}main{max-width:1060px;margin:0 auto;padding:3vw 24px 36px}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}header{border-bottom:1px solid #cdd6df;padding-bottom:16px}.logo{background:#17483e;color:#fff;padding:5px 9px;border-radius:9px;font-weight:700;margin-right:10px}
+h1{font-size:clamp(29px,4vw,40px);line-height:1.22;letter-spacing:-1px;margin:32px 0 8px}h2{font-size:19px;margin:6px 0}p,small,time,footer{color:#566b82}p{margin:0 0 20px}time,code,small{font-size:13px}code{font-family:ui-monospace,monospace}small{font-weight:600}
+section{border-radius:18px;border:1px solid #d9e2ea;background:white;margin:18px 0;padding:24px}.map{display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr;align-items:stretch}.node{padding:18px;border-radius:14px;background:#f3f6fa;display:flex;flex-direction:column;align-items:flex-start;gap:7px}.node h2{margin:0}.link{display:flex;align-items:center;justify-content:center;color:#6b778b;font:12px system-ui;text-align:center}.link:before,.link:after{content:"";border-top:1px dashed;flex:1}
+.pill{font-size:13px;background:#e3eaf1;padding:3px 10px;font-weight:600;border-radius:7px;color:#485e74}.good{background:#ddf5ed;color:#106048}.warn{background:#fff0ce;color:#8e4904}.bad{background:#fde5e2;color:#a53429}.row{padding:13px 0;border-bottom:1px solid #edf1f4}.row:last-child{border:none}details{margin:14px 0 0}summary{font-weight:650;cursor:pointer}details p{margin:8px 0;font-size:14px}footer{font-size:12px}
+@media(max-width:720px){.map{grid-template-columns:1fr}.link{padding:10px}.node{padding:12px}main{padding:20px 12px}section{padding:16px}}
+</style><main>
+<header><strong><span class="logo">AI</span>隔离桌面 &nbsp; / &nbsp; 网络检查</strong><time>$stamp · 本机快照</time></header>
+<h1>$headline</h1><p>$summary</p>
+<section><div class="map">
+<div class="node"><small>01　客户桌面</small><h2>Debian</h2><span class="pill $dc">$desk</span><code>$adapters</code><small>$dstate</small></div>
+<div class="link">$lanline</div>
+<div class="node"><small>02　独立网关</small><h2>OpenWrt</h2><span class="pill $gc">$gateway</span><code>$lan</code><small>$gstate</small></div>
+<div class="link">$wanline</div>
+<div class="node"><small>03　桌面选路</small><h2>隧道路由</h2><span class="pill $pc">$peer</span><code>IPv4 · TCP 443</code><small>$egress</small></div>
+</div></section>
+<section><h2>检查结果</h2>$checks
+<details><summary>如何解读这份报告</summary><p>这是在上方时间生成的本地只读报告。网关内部的 LuCI、服务商控制台和本机网络检查各自独立。选路来自桌面用户到文档保留地址的本地路由查询，不发送数据包。进程或接口存在不能证明实际走这条线路。最近握手也无法证明某个应用已联网。实际出口、DNS 和应用登录要分别测试。网络或电源状态改变后需重新检查。</p></details>
+</section>
+<footer><span>LOCAL CHECK · 0.1.0 β</span><span>不含客户标识、连接口令或公网地址</span></footer></main></html>

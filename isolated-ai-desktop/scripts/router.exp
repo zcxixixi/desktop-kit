@@ -1,0 +1,116 @@
+#!/usr/bin/expect -f
+# OpenWrt's own serial console. Only fixed, non-secret commands, no customer profiles.
+log_user 0
+set timeout 28
+set send_slow {24 0.018}
+if {$argc != 6} {exit 2}
+lassign $argv port action keyfile lan endpoint peerport
+if {![regexp {^/dev/ttys[0-9]+$} $port] || ![regexp {^192\.168\.[0-9]{1,3}\.1$} $lan]} {exit 2}
+if {![regexp {^[0-9.]+$} $endpoint] || ![regexp {^[0-9]+$} $peerport]} {exit 2}
+if {$action ni {setup resume health poweroff allow close}} {exit 2}
+set fd [open $port r+]
+fconfigure $fd -mode 115200,n,8,1 -translation binary -buffering none
+exec stty -f $port raw -echo
+spawn -open $fd
+proc key {} {
+    global keyfile
+    set f [open $keyfile r]
+    set x [string trim [read $f]]
+    close $f
+    if {![regexp {^[a-zA-Z0-9]{24}$} $x]} {exit 3}
+    send -- "$x\r"
+}
+proc prompt {} {
+    expect {
+        -re {root@OpenWrt:[^\r\n]*# } {}
+        timeout {puts "Console unavailable";exit 4}
+        eof {exit 4}
+    }
+}
+proc run {label cmd} {
+    global send_slow
+    send -s -- "( $cmd ) && echo TEST\$((317+55)) || echo FAIL\$((317+55))\r"
+    expect {
+        -re {TEST372} {puts "OK $label"}
+        -re {FAIL372} {puts "FAILED $label";send -- "exit\r";exit 5}
+        timeout {puts "Unverified $label"; exit 6}
+    }
+    prompt
+}
+set tries 0
+set timeout 4
+send -- "\r"
+expect {
+    -re {root@OpenWrt:[^\r\n]*# } {
+        if {$action ne "setup"} {puts "Unexpected console session";exit 7}
+    }
+    -re {OpenWrt login: *$} {
+        if {$action eq "setup"} {puts "Already protected. Stop setup."; exit 7}
+        send -- "root\r"
+        expect {
+            -re {Password: *$} {key}
+            timeout {exit 8}
+        }
+        prompt
+    }
+    timeout {if {[incr tries] < 8} {send -- "\r";exp_continue};puts "Wait for OpenWrt startup";exit 9}
+}
+set timeout 22
+if {$action eq "setup"} {
+    run firmware {grep -q '25.12.7' /etc/openwrt_release && test "$(uname -m)" = aarch64 && test "$(uci get system.@system[0].ttylogin)" = 0}
+    run mapping {test "$(uci get network.lan.device)" = br-lan && test "$(uci get network.@device[0].ports)" = eth0 && test "$(uci get network.wan.device)" = eth1 && test "$(uci get firewall.@zone[0].name)" = lan && test "$(uci get firewall.@zone[1].name)" = wan && test "$(uci get firewall.@forwarding[0].src)" = lan && test "$(uci get firewall.@forwarding[0].dest)" = wan}
+    send -- "passwd root\r"
+    expect {
+        -re {New password: *$} {key}
+        timeout {exit 10}
+    }
+    expect {
+        -re {Retype (new )?password: *$} {key}
+        timeout {exit 10}
+    }
+    expect {
+        -re {password for root changed|password changed|password updated successfully} {puts "OK local credential"}
+        timeout {exit 10}
+    }
+    prompt
+    run console {uci set system.@system[0].ttylogin=1 && uci commit system}
+}
+if {$action eq "setup" || $action eq "resume"} {
+    run safety {test "$(uci get system.@system[0].ttylogin)" = 1 && test "$(uci get firewall.@forwarding[0].src)" = lan && test "$(uci get firewall.@forwarding[0].dest)" = wan}
+    run defaultpolicy {uci set firewall.@forwarding[0].enabled=0 && uci set firewall.@zone[0].forward=REJECT && uci set firewall.@zone[0].input=REJECT && uci set firewall.@zone[1].output=REJECT}
+    run dhcp {uci set firewall.uplink_dhcp=rule && uci set firewall.uplink_dhcp.name=UplinkDHCP && uci set firewall.uplink_dhcp.dest=wan && uci set firewall.uplink_dhcp.family=ipv4 && uci set firewall.uplink_dhcp.proto=udp}
+    run firewall {uci set firewall.uplink_dhcp.src_port=68 && uci set firewall.uplink_dhcp.dest_port=67 && uci set firewall.uplink_dhcp.target=ACCEPT && fw4 check && uci commit firewall && /etc/init.d/firewall restart}
+    run lan "uci set network.lan.ipaddr=$lan/24 && uci set network.wan.auto=0 && uci set network.wan6.auto=0 && uci set network.wan.peerdns=0 && uci commit network && uci set dhcp.@dnsmasq\[0\].noresolv=1 && uci commit dhcp && sync"
+}
+if {$action eq "health"} {
+    run identity {test "$(uci get system.@system[0].ttylogin)" = 1 && grep -q '25.12.7' /etc/openwrt_release}
+    run services {wget -T 5 -q -O - http://127.0.0.1/ | grep -qi luci && /etc/init.d/dnsmasq running}
+    run lan "ip -4 addr show br-lan | grep -q '$lan/24'"
+    run firewall {fw4 check && test "$(uci get firewall.@forwarding[0].enabled)" = 0 && test "$(uci get firewall.@zone[0].input)" = REJECT && ! nft list chain inet fw4 forward_lan |grep -q 'accept_to_wan'}
+    run offline {test "$(ifstatus wan | jsonfilter -e '@.up')" = false && test "$(ifstatus wan6 | jsonfilter -e '@.up')" = false && test -z "$(ip -4 route show default)" && test -z "$(ip -6 route show default)"}
+}
+if {$action eq "allow"} {
+    run gate {test "$(uci get firewall.@forwarding[0].enabled)" = 0 && ! uci -q get firewall.vpn_peer}
+    run endpoint "uci set firewall.vpn_peer=rule && uci set firewall.vpn_peer.name=VPNPeer && uci set firewall.vpn_peer.src=lan && uci set firewall.vpn_peer.dest=wan && uci set firewall.vpn_peer.family=ipv4 && uci set firewall.vpn_peer.proto=udp"
+    run peer "uci set firewall.vpn_peer.dest_ip=$endpoint && uci set firewall.vpn_peer.dest_port=$peerport && uci set firewall.vpn_peer.target=ACCEPT && fw4 check && uci commit firewall && /etc/init.d/firewall reload"
+    run filtered {test "$(nft list chain inet fw4 forward_lan | grep -c accept_to_wan)" = 1 && test "$(uci get firewall.@zone[1].masq)" = 1}
+    run onlypeer "nft list chain inet fw4 forward_lan | grep -F 'ip daddr $endpoint udp dport $peerport ' | grep -q VPNPeer"
+    run uplink {uci set network.wan.auto=1 && uci commit network && sync}
+}
+if {$action eq "close"} {
+    run off {uci set network.wan.auto=0 && uci set network.wan6.auto=0 && uci commit network && ifdown wan && ifdown wan6}
+    run reset {uci -q delete firewall.vpn_peer; fw4 check && uci commit firewall && /etc/init.d/firewall restart && sync}
+}
+if {$action eq "setup" || $action eq "resume" || $action eq "poweroff" || $action eq "allow" || $action eq "close"} {
+    send -- "sync && poweroff\r"
+    expect {
+        eof {}
+        timeout {exit 11}
+    }
+} else {
+    send -- "exit\r"
+    expect {
+        -re {activate this console|login:} {puts "OK logged out"}
+        timeout {exit 11}
+    }
+}
