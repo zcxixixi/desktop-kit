@@ -13,7 +13,7 @@ from pathlib import Path
 
 from create import check
 import kernel
-from portable import firmware
+from runtime import firmware
 
 ARCH = {"amd64": "amd64", "x86_64": "amd64", "arm64": "arm64", "aarch64": "arm64"}.get(
     platform.machine().lower()
@@ -155,7 +155,14 @@ def configure_gateway(image, peer=None):
     phase = "boot"
     try:
         if peer:
-            child.expect("OpenWrt login:")
+            if (
+                child.expect(
+                    ["OpenWrt login:", "Please press Enter to activate this console"]
+                )
+                == 1
+            ):
+                child.send("\r")
+                child.expect("OpenWrt login:")
             child.send("root\r")
             child.expect("Password:")
             child.send(Path("gateway.pass").read_text().strip() + "\r")
@@ -354,7 +361,13 @@ WantedBy=multi-user.target
                         b"installed",
                         b"KIT_SEALED",
                     ):
-                        if stage not in seen and stage in pending:
+                        marker = (
+                            stage
+                            if stage
+                            in (b"Linux version", b"Cloud-init v.", b"KIT_SEALED")
+                            else b"KIT_STEP " + stage
+                        )
+                        if stage not in seen and marker in pending:
                             print("Debian:", stage.decode(), flush=True)
                             seen.add(stage)
                 log = (

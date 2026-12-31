@@ -15,8 +15,8 @@ from zoneinfo import ZoneInfo
 import guest
 import native
 import network
-import portable
-import profile
+import runtime
+import wireguard as profile
 from create import check
 
 HOME = Path(os.getenv("LOCALAPPDATA") or Path.home() / ".local/share") / "DesktopKit"
@@ -128,8 +128,8 @@ def start(state, online):
         + native.disk("linked.img", "raw", True)
         + ["-display", "none", "-monitor", "stdio", "-serial", "null"]
     )
-    return portable.launch_pair(
-        desktop, gateway, lambda port: portable.adapters(macs, port)
+    return runtime.launch_pair(
+        desktop, gateway, lambda port: runtime.adapters(macs, port)
     )
 
 

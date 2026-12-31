@@ -55,3 +55,6 @@
 !/.gitattributes
 !/isolated-ai-desktop/scripts/channel.py
 !/.github/workflows/boot.yml
+!/isolated-ai-desktop/scripts/runtime.py
+!/isolated-ai-desktop/scripts/wireguard.py
+!/isolated-ai-desktop/scripts/installation_test.py

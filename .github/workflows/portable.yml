@@ -49,3 +49,5 @@ jobs:
         run: sudo chown "$USER" /dev/kvm
       - name: Install from official images and verify offline boot
         run: ./dist/desktop-kit install --allow-install-network
+      - name: Validate gateway and desktop configuration without an uplink
+        run: python -B scripts/installation_test.py

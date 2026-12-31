@@ -1,7 +1,7 @@
 """Apply one customer profile to a freshly sealed pair. No SSH or supplier credentials."""
 
 from machine import *
-import desktop, router, profile, ipaddress, secrets, time
+import desktop, router, wireguard as profile, ipaddress, secrets, time
 
 
 def adapter(seg):

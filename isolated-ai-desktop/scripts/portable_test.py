@@ -4,6 +4,7 @@ import plistlib
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from pathlib import Path
 from unittest.mock import patch
@@ -95,7 +96,7 @@ def test():
         )
         with subprocess.Popen(gateway + gn, stdin=subprocess.PIPE) as gw:
             try:
-                p.time.sleep(3)
+                time.sleep(3)
                 assert gw.poll() is None
                 subprocess.run(desktop + dn, input=b"quit\n", timeout=25, check=True)
             finally:

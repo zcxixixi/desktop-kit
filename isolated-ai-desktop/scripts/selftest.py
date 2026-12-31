@@ -2,7 +2,7 @@
 
 import base64, copy, os, uuid
 from unittest.mock import patch
-import profile, machine, preflight
+import wireguard as profile, machine, preflight
 
 
 def run():
