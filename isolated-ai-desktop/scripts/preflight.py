@@ -7,6 +7,10 @@ from pathlib import Path
 def probe():
     key = platform.system()
     chip = platform.machine()
+    if key in ("Linux", "Windows"):
+        import portable
+
+        return portable.probe()
     if key != "Darwin" or chip != "arm64":
         return {"platform": key, "arch": chip, "result": "NO_ADAPTER", "changed": False}
     from create import call, CTL, STORE

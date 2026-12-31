@@ -35,3 +35,11 @@
 !/isolated-ai-desktop/scripts/selftest.py
 !/isolated-ai-desktop/scripts/utm.applescript
 !/LICENSE
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/portable.yml
+!/isolated-ai-desktop/scripts/portable.py
+!/isolated-ai-desktop/scripts/portable_test.py
+!/isolated-ai-desktop/references/portable.md

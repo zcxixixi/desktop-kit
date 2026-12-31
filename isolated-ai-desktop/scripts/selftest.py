@@ -93,7 +93,11 @@ def run():
             patch("platform.system", return_value=system),
             patch("platform.machine", return_value=arch),
         ):
-            verify(preflight.probe()["result"] == "NO_ADAPTER")
+            verify(
+                preflight.probe().get("adapter") == "QEMU"
+                if system != "Darwin"
+                else preflight.probe()["result"] == "NO_ADAPTER"
+            )
     print(count, "offline checks passed.")
 
 
