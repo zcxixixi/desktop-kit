@@ -54,3 +54,4 @@
 !/isolated-ai-desktop/scripts/kit.py
 !/.gitattributes
 !/isolated-ai-desktop/scripts/channel.py
+!/.github/workflows/boot.yml
