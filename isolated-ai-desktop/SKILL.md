@@ -1,8 +1,8 @@
 ---
 name: isolated-ai-desktop
-description: 为用户部署、验收和维护隔离的 AI 桌面。识别宿主系统，使用 UTM、Debian、OpenWrt 建立离线环境，生成本地网络状态页，并在独立授权后接入网络管理员提供的标准 WireGuard 客户端配置。首版支持 Apple Silicon Mac。Windows 与 Linux 可用 QEMU 运行已有副本。适用于远程协助、装机、线路交付、断网排错和复查。
+description: 为用户部署、验收和维护隔离的 AI 桌面。识别宿主系统，使用 UTM、Debian、OpenWrt 建立离线环境，生成本地网络状态页，并在独立授权后接入网络管理员提供的标准 WireGuard 客户端配置。Apple Silicon Mac 用 UTM，Windows 和 Linux 用 QEMU 独立安装。适用于远程协助、装机、线路交付、断网排错和复查。
 metadata:
-  version: "0.1.0-beta.3"
+  version: "0.2.0-beta.1"
 ---
 
 # 独立工作环境 · 部署与验收
@@ -13,7 +13,7 @@ metadata:
 
 ## 工作流
 
-1. **识别。** Windows 和 Linux 按[本地副本指南](references/portable.md)操作，只在获准后启动，联网另需明确授权。以下安装流程适用于 Mac。 在本 Skill 根目录使用 `python3 -B scripts/preflight.py`。已有安装优先找用户私有的安装记录。不要把不存在记录当成允许重复创建。仅询问状态时跑报告，不启动、重启或重新安装。
+1. **识别。** Windows 和 Linux 按[独立安装指南](references/install.md)操作，只在获准后启动，联网另需明确授权。以下安装流程适用于 Mac。 在本 Skill 根目录使用 `python3 -B scripts/preflight.py`。已有安装优先找用户私有的安装记录。不要把不存在记录当成允许重复创建。仅询问状态时跑报告，不启动、重启或重新安装。
 2. **装机。** 确认设备所有者同意新建两台虚拟机、临时访问软件源、磁盘用量与应用选择。读[Mac 安装](references/mac.md)。按顺序创建桌面与网关，使用官方签名包。没有线路也能独立完成本阶段。
 3. **离线交付。** 关闭桌面的安装网卡。核验关机快照、重启、应用和私网。将两台机器的本地登录名及凭据位置私下交给用户。用[验收与恢复](references/verify.md)生成网络状态页。没有配置或接网授权时到此为止。
 4. **接入。** 用户明确要接通线路时读[线路交付](references/connection.md)。先验证文件和服务商身份。只接受这位用户的单端 WireGuard 客户端配置。没有合格配置时保持离线，禁止回退共享网卡或改 Mac 全局代理。
@@ -26,6 +26,6 @@ metadata:
 - 一人一份客户端密钥。只读取用户指定文件，用受限权限和标准输入传递。不要在对话、日志、报告、工单或可分发目录打印配置、密钥或真实端点。
 - 任何旧机删除、覆盖恢复、重装或改动现有宿主网络都需在明确授权范围内执行。不得借排错关闭虚拟化保护、应用沙盒、系统签名或防火墙。
 - Claude 为可选官方应用。部署前核对用户实际所在地与[官方服务范围](https://www.anthropic.com/legal/supported-regions)。使用时遵守应用服务条款。
-- Windows 与 Linux 不执行 UTM 安装脚本。只接收本人已关机的可信副本，默认离线。
+- Windows 与 Linux 不执行 UTM 安装脚本。默认从官方镜像独立安装。仅在用户明确选择迁移时，使用[已有副本](references/portable.md)。
 
 输出简短中文。先说用户现在能做什么，再给本地报告和仍待完成的项目。

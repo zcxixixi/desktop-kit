@@ -1,6 +1,6 @@
 # Windows 和 Linux 本地运行
 
-用 [QEMU](https://www.qemu.org/download/) 启动已配置好的 ARM64 桌面副本。这个模式适合把自己的环境迁到另一台电脑。每份副本独立保存文件，不同步会话。新装和首次配置仍在 Mac 完成。
+用 [QEMU](https://www.qemu.org/download/) 启动已配置好的 ARM64 桌面副本。这个模式适合把自己的环境迁到另一台电脑。每份副本独立保存文件，不同步会话。如需全新环境，请直接使用[独立安装器](install.md)。
 
 ## 先准备副本
 
