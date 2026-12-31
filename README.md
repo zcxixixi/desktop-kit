@@ -10,6 +10,12 @@
 
 Windows 与 Linux 不需要 Mac。已有 ARM64 UTM 磁盘的用户也可选择[迁移副本](isolated-ai-desktop/references/portable.md)。
 
+## 下载 0.2.0 Beta 1
+
+[Windows x64](https://github.com/zcxixixi/desktop-kit/releases/download/v0.2.0-beta.1/desktop-kit-Windows-x64.zip) · [Linux x64](https://github.com/zcxixixi/desktop-kit/releases/download/v0.2.0-beta.1/desktop-kit-Linux-x64.zip) · [校验文件与版本说明](https://github.com/zcxixixi/desktop-kit/releases/tag/v0.2.0-beta.1)
+
+[Windows Server 2025 和 Ubuntu 24.04 x64 验收通过](https://github.com/zcxixixi/desktop-kit/actions/runs/52937317957)。测试涵盖官方镜像安装、离线冷启动、图形服务检查、网关重启及断网状态下的配置写入。Windows 程序未签名。尚未实测 Windows 10/11、其他 Linux 发行版和 ARM64 独立安装。
+
 ## 快速开始
 
 Windows 和 Linux 用户安装 [QEMU](https://www.qemu.org/download/) 后，运行对应的桌面安装器。也可在安装 [uv](https://docs.astral.sh/uv/) 后直接运行源码。
