@@ -22,6 +22,8 @@ jobs:
         run: |
           export PYTHONPATH="$PWD/scripts"
           cd "$RUNNER_TEMP"
-          timeout 150 python -B -u -c 'import native,argparse;native.desktop_install(argparse.Namespace(app="browser",timezone="UTC",mirror="debian",locale="zh_CN.UTF-8"))' || test $? = 124
-          grep -aE 'cloud-init|Cloud-init|[Ee]rror|NoCloud|[Ff]ail|blocked for|[Ww]arning|panic|^.*(Get|Err):[0-9]' setup.log | cut -c1-145 | tail -25
+          timeout 80 python -B -u -c 'import native,argparse;native.desktop_install(argparse.Namespace(app="browser",timezone="UTC",mirror="debian",locale="zh_CN.UTF-8"))' || test $? = 124
+          wc -c setup.log
+          head -c 700 setup.log | tr -dc '[:print:]\n'
+          grep -aE 'cloud-init|Cloud-init|[Ee]rror|NoCloud|[Ff]ail|blocked for|[Ww]arning|panic|^.*(Get|Err):[0-9]' setup.log | cut -c1-145 | tail -10 || true
           grep -aq 'Cloud-init v.' setup.log

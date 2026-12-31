@@ -6,7 +6,7 @@ import time
 from contextlib import contextmanager
 
 from create import check
-from native import machine, disk
+from native import machine, disk, ARM
 
 
 class Agent:
@@ -49,7 +49,7 @@ def offline(image):
         + disk(image)
         + [
             "-device",
-            "virtio-gpu-pci",
+            "virtio-gpu-pci" if ARM else "virtio-vga",
             "-nic",
             "none",
             "-display",

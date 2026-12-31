@@ -315,7 +315,7 @@ WantedBy=multi-user.target
             "-display",
             "none",
             "-device",
-            "virtio-gpu-pci",
+            "virtio-gpu-pci" if ARM else "virtio-vga",
             "-serial",
             "file:setup.log",
             "-monitor",

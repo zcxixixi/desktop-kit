@@ -100,7 +100,7 @@ def start(state, online):
         + native.disk(image)
         + [
             "-device",
-            "virtio-gpu-pci",
+            "virtio-gpu-pci" if native.ARM else "virtio-vga",
             "-device",
             "qemu-xhci",
             "-device",
