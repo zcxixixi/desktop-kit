@@ -155,18 +155,37 @@ def configure_gateway(image, peer=None):
     phase = "boot"
     try:
         if peer:
-            if (
-                child.expect(
-                    ["OpenWrt login:", "Please press Enter to activate this console"]
+            import pexpect
+
+            phase = "login prompt"
+            # The console may be announced before procd starts the login process.
+            # Probe only with blank lines. Send the user and password exactly once.
+            child.timeout = 30
+            for _ in range(30):
+                found = child.expect(
+                    [
+                        r"(?:OpenWrt |[a-zA-Z0-9-]+ )?login: *",
+                        r"root@OpenWrt:[^\r\n]*#",
+                        pexpect.TIMEOUT,
+                    ],
+                    timeout=4,
                 )
-                == 1
-            ):
+                check(found != 1, "Refusing unprotected gateway")
+                if found == 0:
+                    break
                 child.send("\r")
-                child.expect("OpenWrt login:")
+            else:
+                raise SystemExit("Gateway login not available")
+            phase = "login challenge"
             child.send("root\r")
             child.expect("Password:")
+            phase = "authenticated prompt"
             child.send(Path("gateway.pass").read_text().strip() + "\r")
-            child.expect("root@OpenWrt:.*#")
+            check(
+                child.expect(["root@OpenWrt:.*#", "Login incorrect", "login:"]) == 0,
+                "Gateway login rejected",
+            )
+            phase = "peer firewall"
             host, port = peer
             for opt in [
                 "vpn_peer=rule",

@@ -47,6 +47,8 @@ jobs:
           path: isolated-ai-desktop/dist/desktop-kit*
       - if: runner.os == 'Linux'
         run: sudo chown "$USER" /dev/kvm
+      - name: Test protected gateway restart without any uplink
+        run: python -B -c "import sys,tempfile,os;sys.path.insert(0,os.path.abspath('scripts'));import native;os.chdir(tempfile.mkdtemp());native.gateway_install();native.configure_gateway('gateway.img',('192.0.2.10',51820))"
       - name: Install from official images and verify offline boot
         run: ./dist/desktop-kit install --allow-install-network
       - name: Validate gateway and desktop configuration without an uplink
