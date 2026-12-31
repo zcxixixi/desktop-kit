@@ -121,6 +121,11 @@ def base(exe, c, disk, fmt, gateway):
         and os.access("/dev/kvm", os.R_OK | os.W_OK)
     ):
         acc = ["-accel", "kvm", "-cpu", "host"]
+    system = c.get("System", {})
+    ram = system.get("MemorySize", 1024 if gateway else 4096)
+    cores = system.get("CPUCount") or (1 if gateway else 2)
+    check(type(ram) is int and 256 <= ram <= 131072, "Invalid memory size")
+    check(type(cores) is int and 1 <= cores <= 128, "Invalid CPU count")
     path = str(disk.resolve()).replace(",", ",,")
     return [
         exe,
@@ -131,9 +136,9 @@ def base(exe, c, disk, fmt, gateway):
         "-uuid",
         c["Information"]["UUID"],
         "-m",
-        "1024" if gateway else "4096",
+        str(ram),
         "-smp",
-        "1" if gateway else "2",
+        str(cores),
         "-drive",
         f"if=none,id=os,file={path},format={fmt}" + (",snapshot=on" if gateway else ""),
         "-device",
@@ -159,7 +164,6 @@ def display(bios):
         "none",
         "-serial",
         "null",
-        "-no-reboot",
     ]
 
 

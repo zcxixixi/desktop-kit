@@ -1,6 +1,8 @@
 # Desktop Kit · 独立工作环境
 
-我们基于 UTM、Debian 和 OpenWrt 搭建了一套运行在 Apple Silicon Mac 上的独立桌面。我们自研了部署脚本、网络接入流程和本地状态页，让每次安装都能从一套干净、可复查的配置开始。
+我们基于 UTM、Debian 和 OpenWrt 搭建了一套运行在 Mac、Windows 和 Linux 上的独立桌面。我们自研了部署脚本、网络接入流程和本地状态页，让每次安装都能从一套干净、可复查的配置开始。
+
+**按平台开始**　[Mac 新装](isolated-ai-desktop/references/mac.md) · [Windows 和 Linux 运行已有虚拟机副本](isolated-ai-desktop/references/portable.md)
 
 ## 桌面里有什么
 
@@ -29,7 +31,7 @@ Debian 桌面 → 独立私网 → OpenWrt 网关 → 指定的 WireGuard 端点
 
 ## 版本
 
-0.1.0-beta.2 · Apple Silicon Mac。安装前请核对系统版本、资源需求和依赖。
+0.1.0-beta.3 · Mac 新装，Windows 与 Linux 支持本地副本试运行。安装前请核对系统版本、资源需求和依赖。
 
 ## 使用
 

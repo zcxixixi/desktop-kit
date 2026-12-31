@@ -61,6 +61,10 @@ def test():
         disk = bundle / "Data/os.img"
         disk.write_bytes(bytes(1048576))
         assert p.load(bundle, "desktop") == (d, disk)
+        with patch.dict(d["System"], MemorySize=3072, CPUCount=3):
+            cmd = p.base("qemu", d, disk, "raw", False)
+            assert cmd[cmd.index("-m") + 1] == "3072"
+            assert cmd[cmd.index("-smp") + 1] == "3"
         if "--smoke" not in sys.argv:
             return
         print(p.probe(), flush=True)
