@@ -36,9 +36,7 @@ def spawn(args, agent=False):
             if not any(c.laddr == remote and c.raddr == local for c in peers):
                 conn.close()
                 raise RuntimeError("Unexpected control connection")
-            child = SocketSpawn(
-                conn, encoding="utf-8", codec_errors="replace", timeout=160
-            )
+            child = SocketSpawn(conn, timeout=160)
             child.proc = proc
             return child
         except BaseException:
