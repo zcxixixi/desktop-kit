@@ -43,3 +43,9 @@
 !/isolated-ai-desktop/scripts/portable.py
 !/isolated-ai-desktop/scripts/portable_test.py
 !/isolated-ai-desktop/references/portable.md
+!/isolated-ai-desktop/scripts/native.py
+!/isolated-ai-desktop/requirements.txt
+!/isolated-ai-desktop/desktop.py
+!/isolated-ai-desktop/scripts/cloud.py
+!/isolated-ai-desktop/assets/finish.sh
+!/isolated-ai-desktop/references/install.md

@@ -1,0 +1,4 @@
+pexpect==4.9.0
+pycdlib==1.14.0
+passlib==1.7.4
+tzdata>=2025.2
