@@ -3,3 +3,4 @@ pycdlib==1.14.0
 passlib==1.7.4
 tzdata>=2025.2
 filelock>=3.16,<4
+psutil>=6,<8

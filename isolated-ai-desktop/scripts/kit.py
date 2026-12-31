@@ -156,6 +156,29 @@ def main():
     actions.add_parser("start").add_argument("--online", action="store_true")
     actions.add_parser("verify")
     actions.add_parser("doctor")
+    if len(sys.argv) == 1:
+        print("Desktop Kit    /    " + str(HOME))
+        if not (HOME / "state.json").exists():
+            print("安装 Debian 桌面与 OpenWrt 网关。需要临时联网下载镜像和软件包。")
+            if input("开始安装？[y/N] ").strip().lower() != "y":
+                return 0
+            sys.argv.extend(["install", "--allow-install-network"])
+        else:
+            choice = input(
+                "1  离线启动    2  联网启动    3  配置网络    4  离线检查  > "
+            ).strip()
+            if choice == "3":
+                sys.argv.extend(
+                    ["connect", input("WireGuard 配置文件路径 > ").strip().strip('"')]
+                )
+            elif choice in ("1", "2", "4"):
+                sys.argv.extend(
+                    {"1": ["start"], "2": ["start", "--online"], "4": ["verify"]}[
+                        choice
+                    ]
+                )
+            else:
+                return 0
     args = p.parse_args()
     if args.action == "doctor":
         print(platform.system(), native.ARCH, native.executable())
@@ -197,4 +220,12 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    interactive = len(sys.argv) == 1
+    try:
+        sys.exit(main())
+    except (SystemExit, Exception) as err:
+        if interactive:
+            if str(err) not in ("None", "0"):
+                print(err)
+            input("按回车退出")
+        raise

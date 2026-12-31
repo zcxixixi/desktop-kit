@@ -132,7 +132,7 @@ def gateway_install():
 
 
 def configure_gateway(image, peer=None):
-    from pexpect.popen_spawn import PopenSpawn
+    from channel import spawn
 
     args = (
         machine(True)
@@ -146,7 +146,7 @@ def configure_gateway(image, peer=None):
             "-device",
             f"virtio-net-pci,netdev=n{i}",
         ]
-    child = PopenSpawn(args, encoding="utf-8", codec_errors="replace", timeout=160)
+    child = spawn(args)
 
     def step(cmd):
         child.send("(" + cmd + ") && echo OK$((40+2)) || echo ERR$((40+2))\r")
@@ -317,7 +317,7 @@ WantedBy=multi-user.target
             "-device",
             "virtio-gpu-pci",
             "-serial",
-            "stdio",
+            "file:setup.log",
             "-monitor",
             "none",
             "-nic",
@@ -332,27 +332,61 @@ WantedBy=multi-user.target
     )
     print("Installing Debian desktop", flush=True)
     try:
-        result = subprocess.run(cmd, capture_output=True, timeout=5400)
-        if result.returncode or b"KIT_SEALED" not in result.stdout:
-            for line in result.stdout.decode(errors="replace").splitlines():
-                if any(
-                    w in line
-                    for w in (
-                        "E: ",
-                        "Err:",
-                        "Failed to",
-                        "KIT_FAILED",
-                        "No space left",
-                        "not found",
-                        "Could not",
-                        "Traceback",
-                        "Invalid",
-                        "failed to",
-                        "is not available",
+        with subprocess.Popen(cmd, stdin=subprocess.DEVNULL) as process:
+            try:
+                pending = b""
+                end = time.monotonic() + 5400
+                seen = set()
+                while process.poll() is None:
+                    check(time.monotonic() < end, "Installation timed out")
+                    time.sleep(3)
+                    if not Path("setup.log").exists():
+                        continue
+                    pending = Path("setup.log").read_bytes()
+                    for stage in (
+                        b"Linux version",
+                        b"Cloud-init v.",
+                        b"repositories",
+                        b"desktop",
+                        b"locales",
+                        b"signed-packages",
+                        b"verify",
+                        b"installed",
+                        b"KIT_SEALED",
+                    ):
+                        if stage not in seen and stage in pending:
+                            print("Debian:", stage.decode(), flush=True)
+                            seen.add(stage)
+                log = (
+                    Path("setup.log").read_bytes()
+                    if Path("setup.log").exists()
+                    else b""
+                )
+                if process.returncode or b"KIT_SEALED" not in log:
+                    for line in log.decode(errors="replace").splitlines():
+                        if any(
+                            x in line
+                            for x in (
+                                "KIT_ERROR",
+                                "E: ",
+                                "Err:",
+                                "Failed to fetch",
+                                "is not available",
+                                "not found",
+                                "No space left",
+                                "KIT_FAILED",
+                                "Could not resolve",
+                            )
+                        ):
+                            print(line[-160:])
+                    raise SystemExit(
+                        "Desktop provisioning failed. Inspect private setup.log."
                     )
-                ):
-                    print(line[-180:])
-            raise SystemExit("Desktop provisioning failed")
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
     finally:
         Path("seed.iso").unlink(missing_ok=True)
+    Path("setup.log").unlink(missing_ok=True)
     print("Debian sealed", flush=True)

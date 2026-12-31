@@ -41,7 +41,7 @@ class Agent:
 
 @contextmanager
 def offline(image):
-    from pexpect.popen_spawn import PopenSpawn
+    from channel import spawn
     import pexpect
 
     args = (
@@ -66,7 +66,7 @@ def offline(image):
             "virtserialport,chardev=agent,name=org.qemu.guest_agent.0",
         ]
     )
-    child = PopenSpawn(args, encoding="utf-8", codec_errors="replace")
+    child = spawn(args, agent=True)
     agent = Agent(child)
     ready = False
     try:
